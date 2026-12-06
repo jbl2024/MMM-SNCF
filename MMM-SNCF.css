@@ -121,3 +121,22 @@
     animation: none;
   }
 }
+
+.MMM-SNCF .sncf-incident {
+  max-width: 520px;
+  margin-top: 8px;
+  color: #fff3bb;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.MMM-SNCF .sncf-incident summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.MMM-SNCF .sncf-incident div {
+  margin-top: 4px;
+  white-space: pre-line;
+}

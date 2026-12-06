@@ -39,6 +39,7 @@ Options :
 | `stationId` | `stop_area:SNCF:87723585` | Identifiant Navitia de la gare |
 | `maximumEntries` | `6` | Nombre de départs |
 | `updateInterval` | `180000` | Rafraîchissement en millisecondes, minimum 1 minute |
+| `disruptionDetailsMode` | `"toggle"` | Détails des incidents : `"toggle"` au clic, `"always"` ouverts, `"hidden"` masqués |
 | `showLastUpdate` | `false` | Affiche l'heure de la dernière mise à jour |
 | `coverage` | `sncf` | Couverture de l'API |
 | `requestTimeout` | `10000` | Délai maximal d'une requête en millisecondes |
@@ -55,3 +56,5 @@ Le module n'a aucune dépendance à installer :
 cd modules/MMM-SNCF
 npm test
 ```
+
+Les liens de perturbation sans effet, message, cause ni arrêt modifié ne déclenchent plus une alerte. Les détails proviennent des perturbations liées au départ dans la même réponse API, sans requête supplémentaire.

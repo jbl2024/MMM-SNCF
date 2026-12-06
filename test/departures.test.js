@@ -94,3 +94,42 @@ test("limite le nombre de départs et détecte une suppression", () => {
   assert.equal(departures.length, 1);
   assert.equal(departures[0].status, "cancelled");
 });
+
+function incidentPayload(effect, options = {}) {
+  return {
+    departures: [{
+      display_informations: { direction: "Lyon", links: [{ type: "disruption", id: "incident" }] },
+      stop_date_time: { departure_date_time: "20261206T161600", base_departure_date_time: "20261206T161600" }
+    }],
+    disruptions: [{ id: "incident", severity: { effect }, impacted_objects: [{ impacted_stops: [{ stop_point: { name: "Lyon" }, stop_time_effect: "unchanged", departure_status: "unchanged", arrival_status: "unchanged" }] }], ...options }]
+  };
+}
+
+test("ignore le faux signal UNKNOWN_EFFECT avec horaires inchangés", () => {
+  const [departure] = normalizeDepartures(incidentPayload("UNKNOWN_EFFECT"));
+  assert.equal(departure.status, "onTime");
+  assert.deepEqual(departure.disruptionDetails, []);
+});
+
+test("conserve messages, cause et arrêts modifiés de la perturbation liée", () => {
+  const payload = incidentPayload("REDUCED_SERVICE", {
+    messages: [{ text: "Travaux sur la ligne" }], cause: "Travaux",
+    impacted_objects: [{ impacted_stops: [{ stop_point: { name: "Lyon" }, stop_time_effect: "deleted" }] }]
+  });
+  payload.disruptions.push({ id: "autre", severity: { effect: "NO_SERVICE" } });
+  const [departure] = normalizeDepartures(payload);
+  assert.equal(departure.status, "delayed");
+  assert.deepEqual(departure.disruptionDetails, ["Desserte réduite", "Travaux sur la ligne", "Travaux", "Lyon : non desservi"]);
+});
+
+test("détecte une suppression par effet et ignore les incidents passés", () => {
+  assert.equal(normalizeDepartures(incidentPayload("NO_SERVICE"))[0].status, "cancelled");
+  assert.equal(normalizeDepartures(incidentPayload("NO_SERVICE", { status: "past" }))[0].status, "onTime");
+});
+
+test("conserve une information sans effet connu et les liens au niveau horaire", () => {
+  const payload = incidentPayload("UNKNOWN_EFFECT", { messages: [{ text: "Information voyageurs" }] });
+  payload.departures[0].stop_date_time.links = payload.departures[0].display_informations.links;
+  payload.departures[0].display_informations.links = [];
+  assert.deepEqual(normalizeDepartures(payload)[0].disruptionDetails, ["Information voyageurs"]);
+});

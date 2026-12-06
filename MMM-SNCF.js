@@ -10,12 +10,14 @@ Module.register("MMM-SNCF", {
     updateInterval: 3 * 60 * 1000,
     requestTimeout: 10 * 1000,
     animationSpeed: 500,
+    disruptionDetailsMode: "toggle",
     showLastUpdate: false
   },
 
   start() {
     Log.info(`Starting module: ${this.name}`);
     this.departures = [];
+    this.expandedDetails = new Set();
     this.error = null;
     this.loaded = false;
     this.fetchTimer = null;
@@ -137,6 +139,24 @@ Module.register("MMM-SNCF", {
 
     detailsCell.appendChild(timeLine);
     detailsCell.appendChild(direction);
+    if (departure.disruptionDetails?.length && this.config.disruptionDetailsMode !== "hidden") {
+      const details = document.createElement("details");
+      details.className = "sncf-incident";
+      details.open = this.config.disruptionDetailsMode === "always" || this.expandedDetails.has(departure.id);
+      const summary = document.createElement("summary");
+      summary.textContent = "Détails de circulation";
+      details.appendChild(summary);
+      departure.disruptionDetails.forEach((text) => {
+        const line = document.createElement("div");
+        line.textContent = text;
+        details.appendChild(line);
+      });
+      details.addEventListener("toggle", () => {
+        if (details.open) this.expandedDetails.add(departure.id);
+        else this.expandedDetails.delete(departure.id);
+      });
+      detailsCell.appendChild(details);
+    }
     row.appendChild(statusCell);
     row.appendChild(detailsCell);
 
