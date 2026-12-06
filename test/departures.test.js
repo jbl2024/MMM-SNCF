@@ -133,3 +133,36 @@ test("conserve une information sans effet connu et les liens au niveau horaire",
   payload.departures[0].display_informations.links = [];
   assert.deepEqual(normalizeDepartures(payload)[0].disruptionDetails, ["Information voyageurs"]);
 });
+
+
+test("un retard de cinq minutes sur treize arrêts ne produit aucun détail redondant", () => {
+  const payload = incidentPayload("SIGNIFICANT_DELAYS", {
+    impacted_objects: [{ impacted_stops: Array.from({ length: 13 }, (_, index) => ({
+      stop_point: { name: `Gare ${index}` }, stop_time_effect: "delayed",
+      departure_status: "delayed", arrival_status: "delayed", cause: ""
+    })) }]
+  });
+  payload.departures[0].stop_date_time.departure_date_time = "20261206T162100";
+  const [departure] = normalizeDepartures(payload);
+  assert.equal(departure.delayMinutes, 5);
+  assert.equal(departure.status, "delayed");
+  assert.deepEqual(departure.disruptionDetails, []);
+});
+
+test("conserve une vraie cause de retard une seule fois sans liste des gares", () => {
+  const payload = incidentPayload("SIGNIFICANT_DELAYS", {
+    cause: "Panne de signalisation",
+    impacted_objects: [{ impacted_stops: [
+      { stop_point: { name: "Lyon" }, stop_time_effect: "delayed", cause: "Panne de signalisation" },
+      { stop_point: { name: "Miribel" }, stop_time_effect: "delayed", cause: "Panne de signalisation" }
+    ] }]
+  });
+  assert.deepEqual(normalizeDepartures(payload)[0].disruptionDetails, ["Panne de signalisation"]);
+});
+
+test("conserve un arrêt supprimé même si les autres statuts sont inchangés", () => {
+  const payload = incidentPayload("REDUCED_SERVICE", {
+    impacted_objects: [{ impacted_stops: [{ stop_point: { name: "Miribel" }, stop_time_effect: "unchanged", departure_status: "deleted" }] }]
+  });
+  assert.deepEqual(normalizeDepartures(payload)[0].disruptionDetails, ["Desserte réduite", "Miribel : non desservi"]);
+});

@@ -59,3 +59,5 @@ npm test
 ```
 
 Les liens de perturbation sans effet, message, cause ni arrêt modifié ne déclenchent plus une alerte. Les détails proviennent des perturbations liées au départ dans la même réponse API, sans requête supplémentaire.
+
+Les retards seuls ne génèrent aucun détail supplémentaire : le statut et les horaires suffisent. Les causes renseignées, messages voyageurs et changements de desserte restent affichés ; les listes de gares simplement retardées sont ignorées.
