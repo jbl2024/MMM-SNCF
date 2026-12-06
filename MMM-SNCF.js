@@ -10,29 +10,34 @@ Module.register("MMM-SNCF", {
     updateInterval: 3 * 60 * 1000,
     requestTimeout: 10 * 1000,
     animationSpeed: 500,
-    disruptionDetailsMode: "toggle",
+    disruptionDetailsMode: "intermittent",
+    disruptionDetailsInterval: 15000,
     showLastUpdate: false
   },
 
   start() {
     Log.info(`Starting module: ${this.name}`);
     this.departures = [];
-    this.expandedDetails = new Set();
+    this.detailsVisible = false;
+    this.detailsTimer = null;
     this.error = null;
     this.loaded = false;
     this.fetchTimer = null;
 
     this.fetchData();
     this.scheduleNextFetch();
+    this.scheduleDetails();
   },
 
   suspend() {
     this.clearFetchTimer();
+    this.clearDetailsTimer();
   },
 
   resume() {
     this.fetchData();
     this.scheduleNextFetch();
+    this.scheduleDetails();
   },
 
   getStyles() {
@@ -139,21 +144,15 @@ Module.register("MMM-SNCF", {
 
     detailsCell.appendChild(timeLine);
     detailsCell.appendChild(direction);
-    if (departure.disruptionDetails?.length && this.config.disruptionDetailsMode !== "hidden") {
-      const details = document.createElement("details");
+    if (departure.disruptionDetails?.length &&
+        (this.config.disruptionDetailsMode === "always" ||
+         (this.config.disruptionDetailsMode !== "hidden" && this.detailsVisible))) {
+      const details = document.createElement("div");
       details.className = "sncf-incident";
-      details.open = this.config.disruptionDetailsMode === "always" || this.expandedDetails.has(departure.id);
-      const summary = document.createElement("summary");
-      summary.textContent = "Détails de circulation";
-      details.appendChild(summary);
       departure.disruptionDetails.forEach((text) => {
         const line = document.createElement("div");
         line.textContent = text;
         details.appendChild(line);
-      });
-      details.addEventListener("toggle", () => {
-        if (details.open) this.expandedDetails.add(departure.id);
-        else this.expandedDetails.delete(departure.id);
       });
       detailsCell.appendChild(details);
     }
@@ -203,6 +202,25 @@ Module.register("MMM-SNCF", {
     this.clearFetchTimer();
     const interval = Math.max(60 * 1000, Number(this.config.updateInterval));
     this.fetchTimer = setInterval(() => this.fetchData(), interval);
+  },
+
+  scheduleDetails() {
+    this.clearDetailsTimer();
+    if (["always", "hidden"].includes(this.config.disruptionDetailsMode)) return;
+    const interval = Math.max(5000, Number(this.config.disruptionDetailsInterval) || 15000);
+    this.detailsTimer = setInterval(() => {
+      this.detailsVisible = !this.detailsVisible;
+      if (this.departures.some((departure) => departure.disruptionDetails?.length)) {
+        this.updateDom(this.config.animationSpeed);
+      }
+    }, interval);
+  },
+
+  clearDetailsTimer() {
+    if (this.detailsTimer !== null) {
+      clearInterval(this.detailsTimer);
+      this.detailsTimer = null;
+    }
   },
 
   clearFetchTimer() {

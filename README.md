@@ -39,7 +39,8 @@ Options :
 | `stationId` | `stop_area:SNC:FR::LMU:6d9876a0-cb0a-11e8-8bfa-f784c1c7c611:` | Identifiant Navitia de la gare |
 | `maximumEntries` | `6` | Nombre de départs |
 | `updateInterval` | `180000` | Rafraîchissement en millisecondes, minimum 1 minute |
-| `disruptionDetailsMode` | `"toggle"` | Détails des incidents : `"toggle"` au clic, `"always"` ouverts, `"hidden"` masqués |
+| `disruptionDetailsMode` | `"intermittent"` | Détails automatiques : `"intermittent"`, `"always"` permanents, `"hidden"` masqués |
+| `disruptionDetailsInterval` | `15000` | Durée de chaque phase visible/masquée en millisecondes, minimum 5 secondes |
 | `showLastUpdate` | `false` | Affiche l'heure de la dernière mise à jour |
 | `coverage` | `sncf` | Couverture de l'API |
 | `requestTimeout` | `10000` | Délai maximal d'une requête en millisecondes |
