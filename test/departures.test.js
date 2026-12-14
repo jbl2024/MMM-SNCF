@@ -166,3 +166,32 @@ test("conserve un arrêt supprimé même si les autres statuts sont inchangés",
   });
   assert.deepEqual(normalizeDepartures(payload)[0].disruptionDetails, ["Desserte réduite", "Miribel : non desservi"]);
 });
+
+
+test("un service supplémentaire avec tous ses arrêts ajoutés ne déclenche aucune alerte", () => {
+  const payload = incidentPayload("ADDITIONAL_SERVICE", {
+    impacted_objects: [{ impacted_stops: Array.from({ length: 13 }, (_, index) => ({
+      stop_point: { name: `Gare ${index}` }, stop_time_effect: "added",
+      departure_status: "added", arrival_status: "added"
+    })) }]
+  });
+  const [departure] = normalizeDepartures(payload);
+  assert.equal(departure.status, "onTime");
+  assert.deepEqual(departure.disruptionDetails, []);
+});
+
+test("un service supplémentaire peut toujours avoir un vrai retard", () => {
+  const payload = incidentPayload("ADDITIONAL_SERVICE");
+  payload.departures[0].stop_date_time.departure_date_time = "20261206T162100";
+  const [departure] = normalizeDepartures(payload);
+  assert.equal(departure.status, "delayed");
+  assert.equal(departure.delayMinutes, 5);
+  assert.deepEqual(departure.disruptionDetails, []);
+});
+
+test("un service supplémentaire ne masque pas une suppression liée séparément", () => {
+  const payload = incidentPayload("ADDITIONAL_SERVICE");
+  payload.departures[0].display_informations.links.push({ type: "disruption", id: "suppression" });
+  payload.disruptions.push({ id: "suppression", severity: { effect: "NO_SERVICE" } });
+  assert.equal(normalizeDepartures(payload)[0].status, "cancelled");
+});
